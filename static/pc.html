@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>AIStream — 电脑调试控制台</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <span>AIStream 调试控制台</span>
+    </div>
+    <div class="status-pills">
+      <span id="wsPill" class="pill">信令未连接</span>
+      <span id="phonePill" class="pill">等待安卓手机扫码...</span>
+      <span id="streamPill" class="pill">无视频流</span>
+      <span id="recPill" class="pill" style="display:none;">录制中 00:00</span>
+    </div>
+  </header>
+
+  <main class="pc-layout">
+    <!-- Left: Live Stage + Capture Controls -->
+    <section class="stage-col">
+      <div class="video-stage" id="videoStage">
+        <video id="remoteVideo" autoplay playsinline muted></video>
+        <div id="stagePlaceholder" class="stage-placeholder">
+          <div style="font-size: 18px; font-weight: 600; color: var(--text);">等待手机推流画面</div>
+          <div>用安卓手机扫描右侧二维码打开页面，点击「开始实时推流」</div>
+          <div style="font-size: 12px;">或者直接在手机页点「极速快传」，视频会秒传到右侧列表并自动复制路径</div>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="controls-group">
+          <button id="btnReplay" class="btn-primary" disabled title="保存过去 6~12 秒的实时画面">
+            ⏪ 保存过去 10 秒 <span class="kbd">B</span>
+          </button>
+          <button id="btnRecord" disabled title="手动开始或停止录制">
+            ⏺ 开始录制 <span class="kbd">R</span>
+          </button>
+          <button id="btnSnapshot" disabled title="截取当前高清画面">
+            📸 截帧 <span class="kbd">S</span>
+          </button>
+        </div>
+
+        <div class="controls-group">
+          <button id="btnRotate" title="旋转画面 90 度">↻ 旋转</button>
+          <button id="btnFullscreen" title="全屏预览">⛶ 全屏</button>
+          <button id="btnReconnect" title="重新向手机请求视频流">🔄 重连流</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: QR + AI Settings + Capture History -->
+    <aside class="sidebar">
+      <div class="card">
+        <div class="card-title">
+          <span>安卓手机扫码接入</span>
+          <span id="schemeTag">HTTPS</span>
+        </div>
+        <div class="qr-row">
+          <img id="qrImg" class="qr-img" src="/api/qr" alt="扫码连接二维码" />
+          <div class="qr-meta">
+            <select id="ipSelect" aria-label="选择局域网 IP"></select>
+            <div id="phoneUrlBox" class="url-box">加载中...</div>
+            <div style="font-size: 11px; color: var(--muted);">
+              首次扫码点「高级 → 继续前往」即可打开摄像头
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>直接对接 AI 设置</span>
+          <button id="btnOpenFolder" class="btn-sm">📂 打开目录</button>
+        </div>
+        <div class="setting-row">
+          <label>
+            <input type="checkbox" id="chkAutoCopy" checked />
+            新视频/截图自动复制到剪贴板
+          </label>
+        </div>
+        <div class="setting-row">
+          <span>复制格式：</span>
+          <div style="display:flex; gap:12px;">
+            <label><input type="radio" name="copyMode" value="prompt" checked /> AI 提示词+路径</label>
+            <label><input type="radio" name="copyMode" value="path" /> 仅路径</label>
+          </div>
+        </div>
+        <textarea id="promptTemplate" placeholder="使用 {path} 代表文件绝对路径"></textarea>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>💬 AI 指挥 & 手机回传消息</span>
+          <button id="btnClearChat" class="btn-sm">清空</button>
+        </div>
+        <div id="pcChatList" class="chat-list" style="max-height:170px;"></div>
+        <div class="chat-input-row" style="margin-top:8px;">
+          <input id="pcChatInput" type="text" placeholder="给手机发文字提醒..." />
+          <button id="btnPcSendChat" class="btn-sm btn-primary">发给手机</button>
+        </div>
+      </div>
+
+      <div class="card captures-card">
+        <div class="card-title">
+          <span>最近捕获（Ctrl+V 直接喂给 AI）</span>
+          <span id="captureCount">0</span>
+        </div>
+        <div id="captureList" class="capture-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/pc.js"></script>
+</body>
+</html>

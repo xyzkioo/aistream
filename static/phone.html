@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="color-scheme" content="dark" />
+  <title>AIStream — 安卓推流 & AI 现场指挥</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="phone-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>AIStream 手机端</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button id="btnTtsToggle" class="btn-sm">🔊 语音: 开</button>
+        <span id="connPill" class="pill">连接中...</span>
+      </div>
+    </div>
+
+    <!-- Sticky AI Director Banner (visible while filming without looking at PC) -->
+    <section id="directorBanner" class="director-banner" aria-live="polite">
+      <div class="director-head">
+        <span>🤖 AI 现场指挥</span>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span id="directorTime" style="opacity:0.8;">待命</span>
+          <button id="btnReplaySpeech" class="btn-sm" style="padding:3px 7px;">🔊 重播</button>
+        </div>
+      </div>
+      <div id="directorText" class="director-text">
+        等待 AI 指令… 你可以先开启推流，或发一条消息告诉 AI 准备好了。
+      </div>
+    </section>
+
+    <!-- Live Camera Stream Card -->
+    <section class="card" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="card-title" style="margin-bottom:0;">
+        <span>实时直播推流到电脑</span>
+        <select id="resSelect" style="width:auto;padding:4px 8px;font-size:12px;">
+          <option value="1080" selected>1080p 高清</option>
+          <option value="720">720p 流畅</option>
+        </select>
+      </div>
+
+      <div class="phone-video-box">
+        <video id="localVideo" autoplay playsinline muted></video>
+        <div id="phonePlaceholder" class="stage-placeholder">
+          <div style="font-size:14px;color:var(--text);">点击下方按钮开启后置摄像头</div>
+          <div style="font-size:12px;">画面会低延迟实时推到电脑端</div>
+        </div>
+      </div>
+
+      <div class="phone-grid-2">
+        <button id="btnStartStream" class="btn-primary big-btn">▶ 开始实时推流</button>
+        <button id="btnStopStream" class="btn-danger big-btn" disabled>⏹ 停止推流</button>
+      </div>
+
+      <div class="phone-grid-2">
+        <button id="btnSwitchCam" disabled>🔄 切换前/后摄</button>
+        <button id="btnTorch" disabled>🔦 闪光灯: 关</button>
+      </div>
+    </section>
+
+    <!-- Remote Trigger PC Capture -->
+    <section class="card" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="card-title" style="margin-bottom:0;">
+        <span>遥控保存并自动发给 AI</span>
+      </div>
+      <div class="phone-grid-3">
+        <button id="btnRemoteReplay" class="btn-success big-btn" disabled>⏪ 存10秒</button>
+        <button id="btnRemoteSnap" class="big-btn" disabled>📸 截帧</button>
+        <button id="btnRemoteRec" class="big-btn" disabled>⏺ 录/停</button>
+      </div>
+    </section>
+
+    <!-- Two-Way Chat with AI -->
+    <section class="card" style="display:flex;flex-direction:column;gap:8px;">
+      <div class="card-title" style="margin-bottom:0;">
+        <span>💬 与 AI 实时对话（可语音输入）</span>
+      </div>
+      <div id="chatList" class="chat-list"></div>
+      <div class="quick-chips">
+        <button class="chip-btn" data-chip="准备好了，请指挥我拍哪个视角">👌 准备好了</button>
+        <button class="chip-btn" data-chip="视角调好了，可以开始了吗？">🔄 视角调好了</button>
+        <button class="chip-btn" data-chip="跑完了，帮我看一下刚才的画面">✅ 跑完了</button>
+        <button class="chip-btn" data-chip="下一步需要我拍哪里？">❓ 下一步拍哪</button>
+      </div>
+      <div class="chat-input-row">
+        <input id="chatInput" type="text" placeholder="给 AI 发消息（支持输入法语音转文字）..." />
+        <button id="btnSendChat" class="btn-primary">发送</button>
+      </div>
+    </section>
+
+    <!-- Instant File Upload (Replaces WeChat File Transfer) -->
+    <section class="card" style="display:flex;flex-direction:column;gap:10px;">
+      <div class="card-title" style="margin-bottom:0;">
+        <span>极速快传到电脑（替代微信，无压缩）</span>
+      </div>
+
+      <label class="upload-label">
+        🎥 调用原生相机拍视频直传
+        <input id="inputCameraVideo" type="file" accept="video/*" capture="environment" />
+      </label>
+
+      <label class="upload-label" style="border-color:var(--border);color:var(--text);background:var(--surface-2);">
+        📁 从手机相册选视频 / 照片秒传
+        <input id="inputGallery" type="file" accept="video/*,image/*" multiple />
+      </label>
+
+      <div id="uploadStatus" style="font-size:12px;color:var(--muted);"></div>
+      <div id="progressBar" class="progress-bar">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="/static/phone.js"></script>
+</body>
+</html>
