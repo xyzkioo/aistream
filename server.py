@@ -16,23 +16,22 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import socket
 import ssl
 import struct
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-from cryptography.x509.oid import NameOID
+BASE_DIR = Path(__file__).resolve().parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 import qr_svg
-
-BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
 CAPTURES_DIR = BASE_DIR / "captures"
 CERTS_DIR = BASE_DIR / "certs"
@@ -274,18 +273,29 @@ def get_lan_ips() -> tuple[str, list[str], dict[str, str]]:
     return best, candidates, labels
 
 
-def ensure_self_signed_cert(ips: list[str]) -> tuple[Path, Path]:
-    cert_file = CERTS_DIR / "cert.pem"
-    key_file = CERTS_DIR / "key.pem"
-    meta_file = CERTS_DIR / "ips.json"
+def _find_openssl() -> str | None:
+    found = shutil.which("openssl")
+    if found:
+        return found
+    candidates = [
+        r"C:\Program Files\Git\usr\bin\openssl.exe",
+        r"C:\Program Files\Git\mingw64\bin\openssl.exe",
+        r"C:\Program Files (x86)\Git\usr\bin\openssl.exe",
+    ]
+    for p in candidates:
+        if os.path.isfile(p):
+            return p
+    return None
 
-    sorted_ips = sorted(set(ips))
-    if cert_file.exists() and key_file.exists() and meta_file.exists():
-        try:
-            if json.loads(meta_file.read_text(encoding="utf-8")) == sorted_ips:
-                return cert_file, key_file
-        except Exception:
-            pass
+
+def _generate_cert_with_cryptography(cert_file: Path, key_file: Path, sorted_ips: list[str]) -> bool:
+    try:
+        from cryptography import x509
+        from cryptography.hazmat.primitives import hashes, serialization
+        from cryptography.hazmat.primitives.asymmetric import rsa
+        from cryptography.x509.oid import NameOID
+    except ImportError:
+        return False
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     subject = issuer = x509.Name(
@@ -325,8 +335,97 @@ def ensure_self_signed_cert(ips: list[str]) -> tuple[Path, Path]:
         )
     )
     cert_file.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
-    meta_file.write_text(json.dumps(sorted_ips), encoding="utf-8")
-    return cert_file, key_file
+    return True
+
+
+def _generate_cert_with_openssl(cert_file: Path, key_file: Path, sorted_ips: list[str]) -> bool:
+    openssl_bin = _find_openssl()
+    if not openssl_bin:
+        return False
+
+    san_items = ["DNS:localhost", "IP:127.0.0.1"]
+    for ip in sorted_ips:
+        try:
+            ipaddress.ip_address(ip)
+            san_items.append(f"IP:{ip}")
+        except ValueError:
+            pass
+
+    cfg_text = (
+        "[req]\n"
+        "default_bits = 2048\n"
+        "prompt = no\n"
+        "default_md = sha256\n"
+        "x509_extensions = v3_req\n"
+        "distinguished_name = dn\n"
+        "[dn]\n"
+        "CN = AIStream Local\n"
+        "O = AIStream\n"
+        "[v3_req]\n"
+        f"subjectAltName = {', '.join(san_items)}\n"
+    )
+    cfg_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile("w", suffix=".cnf", delete=False, encoding="utf-8") as tf:
+            tf.write(cfg_text)
+            cfg_path = Path(tf.name)
+        subprocess.run(
+            [
+                openssl_bin,
+                "req",
+                "-x509",
+                "-nodes",
+                "-days",
+                "365",
+                "-newkey",
+                "rsa:2048",
+                "-keyout",
+                str(key_file),
+                "-out",
+                str(cert_file),
+                "-config",
+                str(cfg_path),
+            ],
+            check=True,
+            timeout=15,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return cert_file.exists() and key_file.exists()
+    except Exception:
+        return False
+    finally:
+        if cfg_path and cfg_path.exists():
+            cfg_path.unlink(missing_ok=True)
+
+
+def ensure_self_signed_cert(ips: list[str]) -> tuple[Path, Path]:
+    cert_file = CERTS_DIR / "cert.pem"
+    key_file = CERTS_DIR / "key.pem"
+    meta_file = CERTS_DIR / "ips.json"
+
+    sorted_ips = sorted(set(ips))
+    if cert_file.exists() and key_file.exists() and meta_file.exists():
+        try:
+            if json.loads(meta_file.read_text(encoding="utf-8")) == sorted_ips:
+                return cert_file, key_file
+        except Exception:
+            pass
+
+    if _generate_cert_with_cryptography(cert_file, key_file, sorted_ips) or _generate_cert_with_openssl(
+        cert_file, key_file, sorted_ips
+    ):
+        meta_file.write_text(json.dumps(sorted_ips), encoding="utf-8")
+        return cert_file, key_file
+
+    # Fallback: reuse existing cert if present even if LAN IP changed
+    if cert_file.exists() and key_file.exists():
+        return cert_file, key_file
+
+    raise RuntimeError(
+        "无法生成本地 HTTPS 证书：未找到 cryptography 库或 openssl 命令。"
+        "请安装 cryptography (pip install cryptography)，或使用 --http 模式配合 adb reverse 运行。"
+    )
 
 
 def copy_to_windows_clipboard(text: str) -> bool:

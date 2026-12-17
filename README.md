@@ -4,7 +4,7 @@
 > Zero-dependency LAN Android camera streamer, 10-second replay clipper, and bidirectional AI Director for hardware & smart-car debugging.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Dependencies](https://img.shields.io/badge/Extra%20Deps-Zero%20(stdlib%20%2B%20cryptography)-22c55e)](#环境要求)
+[![Dependencies](https://img.shields.io/badge/Extra%20Deps-Zero%20(Pure%20Python%20stdlib)-22c55e)](#环境要求)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 
 ---
@@ -24,7 +24,7 @@
 
 ## 核心特性
 
-- **🪶 零额外依赖安装**：纯 Python 标准库（`asyncio` + `ssl` + 自研 RFC 6455 WebSocket + 自研 ISO/IEC 18004 SVG/终端二维码）+ `cryptography`（自动生成含局域网 IP SAN 的本地 HTTPS 证书），无需安装 `fastapi`、`uvicorn`、`pillow`、`aiortc` 或 FFmpeg。
+- **🪶 彻底零依赖安装**：纯 Python 标准库（`asyncio` + `ssl` + 自研 RFC 6455 WebSocket + 自研 ISO/IEC 18004 SVG/终端二维码），自动优先用 `cryptography` 或系统/Git 自带 `openssl` 生成含局域网 IP SAN 的本地 HTTPS 证书，无需安装 `fastapi`、`uvicorn`、`pillow`、`aiortc` 或 FFmpeg。
 - **🎬 1080p 高清 & 原画截帧**：
   - 优先协商安卓硬件 H.264 编码，锁定 `maintain-resolution` 与局域网高码率（`5~10 Mbps`），防止 WebRTC 自动降分辨率糊屏。
   - 电脑端顶部实时显示实际分辨率、帧率、编码器和码率（如 `1080×1920 · 30fps · H264 · 6.2 Mbps`）。
@@ -59,8 +59,7 @@ flowchart LR
 ## 快速开始
 
 ### 环境要求
-- **Python 3.10+**
-- 仅需 `cryptography`（大多数 Conda/Python 环境已自带；如未安装执行 `pip install cryptography` 即可）
+- **Python 3.10+**（彻底零第三方依赖；证书生成自动使用 `cryptography` 或系统 / Git 自带的 `openssl`）
 - 手机端：安卓 **Chrome / Edge / 系统浏览器**（与电脑连同一 Wi-Fi 或手机热点）
 
 ### 1. 克隆并启动
