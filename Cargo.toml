@@ -1,0 +1,42 @@
+[package]
+name = "aistream"
+version = "2.0.0"
+edition = "2021"
+description = "Zero-dependency LAN Android 1080p camera streamer, 10s replay clipper, and bidirectional AI Director"
+license = "MIT"
+
+[[bin]]
+name = "aistream"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+arboard = { version = "3", default-features = false }
+axum = { version = "0.8", features = ["ws", "query"] }
+axum-server = { version = "0.7", features = ["tls-rustls-no-provider"] }
+chrono = "0.4"
+clap = { version = "4", features = ["derive"] }
+futures-util = "0.3"
+mime_guess = "2"
+network-interface = "2"
+open = "5"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rust-embed = "8"
+rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "std", "tls12"] }
+rustls-pemfile = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "io-util", "net", "sync", "time", "signal"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
